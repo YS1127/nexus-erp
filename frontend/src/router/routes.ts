@@ -286,5 +286,50 @@ export const menuRoutes: RouteRecordRaw[] = [
         } satisfies AppRouteMeta
       }
     ]
+  },
+  {
+    path: 'sales',
+    name: 'Sales',
+    redirect: '/sales/orders',
+    meta: {
+      title: '销售管理',
+      icon: 'Sell',
+      requiresAuth: true
+    } satisfies AppRouteMeta,
+    children: [
+      {
+        path: 'customers',
+        name: 'SalesCustomers',
+        component: () => import('@/views/sales/CustomerManagementView.vue'),
+        meta: {
+          title: '客户档案',
+          icon: 'UserFilled',
+          perm: 'sales:customer:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'orders',
+        name: 'SalesOrders',
+        component: () => import('@/views/sales/SalesOrderView.vue'),
+        meta: {
+          title: '销售订单',
+          icon: 'Notebook',
+          perm: 'sales:order:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'shipments-returns',
+        name: 'SalesShipmentsReturns',
+        component: () => import('@/views/sales/ShipmentReturnView.vue'),
+        meta: {
+          title: '发货与退货',
+          icon: 'Van',
+          perm: ['sales:shipment:view', 'sales:return:view'],
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      }
+    ]
   }
 ]
