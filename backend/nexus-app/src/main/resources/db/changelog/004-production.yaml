@@ -1,0 +1,226 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-prod-bom
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: prod_bom
+            remarks: Multi-level BOM header
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: bom_code, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: product_item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: version_no, type: VARCHAR(32), defaultValue: 'V1.0', constraints: { nullable: false } }
+              - column: { name: is_default, type: TINYINT, defaultValueNumeric: 1, constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(32), defaultValue: ACTIVE, constraints: { nullable: false } }
+              - column: { name: remark, type: VARCHAR(255) }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: prod_bom
+            columnNames: tenant_id, bom_code
+            constraintName: uk_prod_bom_tenant_code
+        - createIndex:
+            tableName: prod_bom
+            indexName: idx_prod_bom_product_default
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: product_item_id }
+              - column: { name: is_default }
+
+        - createTable:
+            tableName: prod_bom_item
+            remarks: BOM component items
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: bom_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: material_item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: qty_per_unit, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: scrap_rate, type: 'DECIMAL(8, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: sort_order, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: prod_bom_item
+            columnNames: tenant_id, bom_id, material_item_id
+            constraintName: uk_prod_bom_item_material
+
+  - changeSet:
+      id: 004-create-prod-plan
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: prod_plan
+            remarks: Production plans
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: plan_no, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: sales_order_id, type: BIGINT }
+              - column: { name: dept_id, type: BIGINT }
+              - column: { name: owner_id, type: BIGINT }
+              - column: { name: start_date, type: DATE }
+              - column: { name: due_date, type: DATE }
+              - column: { name: status, type: VARCHAR(32), defaultValue: DRAFT, constraints: { nullable: false } }
+              - column: { name: approved_by, type: BIGINT }
+              - column: { name: approved_at, type: DATETIME }
+              - column: { name: remark, type: VARCHAR(255) }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: prod_plan
+            columnNames: tenant_id, plan_no
+            constraintName: uk_prod_plan_tenant_no
+
+        - createTable:
+            tableName: prod_plan_item
+            remarks: Production plan line items
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: plan_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: product_item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: plan_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: completed_qty, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - createIndex:
+            tableName: prod_plan_item
+            indexName: idx_prod_plan_item_plan
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: plan_id }
+
+  - changeSet:
+      id: 004-create-prod-work-order-and-execution
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: prod_work_order
+            remarks: Production work orders (supports parent-child hierarchy)
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: wo_no, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: plan_id, type: BIGINT }
+              - column: { name: parent_wo_id, type: BIGINT }
+              - column: { name: product_item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: bom_id, type: BIGINT }
+              - column: { name: workshop_id, type: BIGINT }
+              - column: { name: line_id, type: BIGINT }
+              - column: { name: equipment_id, type: BIGINT }
+              - column: { name: dept_id, type: BIGINT }
+              - column: { name: owner_id, type: BIGINT }
+              - column: { name: plan_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: qualified_qty, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: scrap_qty, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: standard_unit_cost_snapshot, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(32), defaultValue: DRAFT, constraints: { nullable: false } }
+              - column: { name: started_at, type: DATETIME }
+              - column: { name: completed_at, type: DATETIME }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: prod_work_order
+            columnNames: tenant_id, wo_no
+            constraintName: uk_prod_wo_tenant_no
+        - createIndex:
+            tableName: prod_work_order
+            indexName: idx_prod_wo_status_eq
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: status }
+              - column: { name: equipment_id }
+
+        - createTable:
+            tableName: prod_work_order_material
+            remarks: Required and picked materials per work order
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: wo_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: material_item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: required_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: picked_qty, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: unit_cost_snapshot, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - createIndex:
+            tableName: prod_work_order_material
+            indexName: idx_prod_wo_material_wo
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: wo_id }
+
+        - createTable:
+            tableName: prod_process_log
+            remarks: Production process logs
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: wo_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: stage_name, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: operator_id, type: BIGINT }
+              - column: { name: output_qty, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: remark, type: VARCHAR(255) }
+              - column: { name: logged_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - createIndex:
+            tableName: prod_process_log
+            indexName: idx_prod_process_log_wo
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: wo_id }
+
+        - createTable:
+            tableName: prod_exception
+            remarks: Production exception records
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: wo_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: equipment_id, type: BIGINT }
+              - column: { name: severity, type: VARCHAR(32), defaultValue: WARN, constraints: { nullable: false } }
+              - column: { name: exception_type, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: description, type: VARCHAR(512) }
+              - column: { name: status, type: VARCHAR(32), defaultValue: OPEN, constraints: { nullable: false } }
+              - column: { name: resolved_by, type: BIGINT }
+              - column: { name: resolved_at, type: DATETIME }
+              - column: { name: resolution_note, type: VARCHAR(512) }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - createIndex:
+            tableName: prod_exception
+            indexName: idx_prod_exception_wo_status
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: wo_id }
+              - column: { name: status }
+
+        - createTable:
+            tableName: prod_qc_record
+            remarks: Production quality control records
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: qc_no, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: wo_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: inspector_id, type: BIGINT }
+              - column: { name: inspected_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: qualified_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: scrap_qty, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: defect_reason, type: VARCHAR(255) }
+              - column: { name: inspected_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: prod_qc_record
+            columnNames: tenant_id, qc_no
+            constraintName: uk_prod_qc_tenant_no

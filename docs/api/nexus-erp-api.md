@@ -481,3 +481,97 @@
     "pendingReceiveAmount": 0.00
   }
   ```
+
+---
+
+## 6. 生产管理（`/api/v1/production`）
+
+### 6.1 多层级 BOM 管理（`/api/v1/production/boms`）
+
+支持「成品 → 半成品 → 原材料」多层级维护；创建/更新时自动执行 DFS 环路检测（存在环路返回 `40003`）。
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/production/boms` | `production:bom:view` | 分页查询（Query: `pageNum`, `pageSize`, `productItemId`, `keyword`, `status`） |
+| `GET` | `/api/v1/production/boms/{id}` | `production:bom:view` | 查询 BOM 详情（返回 `{ bom, items }`） |
+| `GET` | `/api/v1/production/boms/tree/{productItemId}` | `production:bom:view` | 递归查询产品完整多层级 BOM 树（`BomTreeNodeVO`） |
+| `POST` | `/api/v1/production/boms` | `production:bom:create` | 新增 BOM，返回 `id` |
+| `PUT` | `/api/v1/production/boms/{id}` | `production:bom:update` | 编辑 BOM（重新执行环路检测） |
+| `DELETE` | `/api/v1/production/boms/{id}` | `production:bom:delete` | 删除 BOM |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "bomCode": "BOM-FG-PUMP",
+    "productItemId": 1000009,
+    "versionNo": "V1.0",
+    "isDefault": true,
+    "status": "ACTIVE",
+    "remark": "工业水泵标准配方",
+    "items": [
+      { "materialItemId": 1000006, "qtyPerUnit": 1, "scrapRate": 0.02, "sortOrder": 1 }
+    ]
+  }
+  ```
+- **BOM 树节点（`BomTreeNodeVO`）**：`itemId`, `itemCode`, `itemName`, `itemType`, `unit`, `qtyPerUnit`, `scrapRate`, `level`, `children: BomTreeNodeVO[]`。
+
+### 6.2 生产计划与 MRP 展开（`/api/v1/production/plans`）
+
+状态机：`DRAFT → PENDING_APPROVAL → APPROVED / REJECTED → RELEASED → COMPLETED`（未下发前可 `CANCELLED`）。
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/production/plans` | `production:plan:view` | 分页查询（受 DataScope 过滤；Query: `pageNum`, `pageSize`, `status`, `keyword`） |
+| `GET` | `/api/v1/production/plans/{id}` | `production:plan:view` | 查询计划详情（返回 `{ plan, items }`） |
+| `POST` | `/api/v1/production/plans` | `production:plan:create` | 创建生产计划草稿，返回 `id` |
+| `POST` | `/api/v1/production/plans/{id}/submit` | `production:plan:create` | 提交审批 |
+| `POST` | `/api/v1/production/plans/{id}/approve` | `production:plan:approve` | 审批通过 |
+| `POST` | `/api/v1/production/plans/{id}/reject` | `production:plan:approve` | 驳回（Query: `remark` 可选） |
+| `POST` | `/api/v1/production/plans/{id}/release` | `production:plan:release` | **下发计划并执行多层 BOM MRP 递归展开**，返回 `MrpResultVO` |
+| `POST` | `/api/v1/production/plans/{id}/cancel` | `production:plan:create` | 取消生产计划 |
+
+- **创建计划请求体（POST）**：
+  ```json
+  {
+    "salesOrderId": null,
+    "startDate": "2027-01-01",
+    "dueDate": "2027-01-20",
+    "remark": "100台工业水泵计划",
+    "items": [
+      { "productItemId": 1000009, "planQty": 100 }
+    ]
+  }
+  ```
+- **MRP 展开响应 `data`（`MrpResultVO`）**：
+  ```json
+  {
+    "planId": 1000015,
+    "workOrderIds": [1000017, 1000019],
+    "purchaseOrderIds": [1000021],
+    "rawMaterialShortages": {
+      "1000003": 160
+    }
+  }
+  ```
+
+### 6.3 生产工单执行、异常与质检入库（`/api/v1/production/work-orders`）
+
+状态机：`DRAFT → RELEASED → IN_PROGRESS ↔ PAUSED → QC_PENDING → COMPLETED`（领料前 `DRAFT`/`RELEASED` 可 `CANCELLED`）。
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/production/work-orders` | `production:wo:view` | 分页查询（受 DataScope 过滤；Query: `pageNum`, `pageSize`, `planId`, `status`, `keyword`） |
+| `GET` | `/api/v1/production/work-orders/{id}` | `production:wo:view` | 查询工单全量详情（返回 `{ workOrder, materials, processLogs, exceptions, qcRecords }`） |
+| `POST` | `/api/v1/production/work-orders/{id}/release` | `production:wo:execute` | 下发工单（可选绑定车间/产线/设备） |
+| `POST` | `/api/v1/production/work-orders/{id}/start` | `production:wo:execute` | 领料开工（扣减直接子料库存；子工单未完工导致半成品不足时返回 `40901`） |
+| `POST` | `/api/v1/production/work-orders/{id}/process-logs` | `production:wo:execute` | 登记生产过程报工，返回日志 `id` |
+| `POST` | `/api/v1/production/work-orders/{id}/exceptions` | `production:wo:execute` | 登记生产异常（`pauseWorkOrder=true` 或 `CRITICAL` 自动暂停工单），返回异常 `id` |
+| `POST` | `/api/v1/production/work-orders/{id}/exceptions/{exceptionId}/resolve` | `production:wo:execute` | 解除异常（无未关闭异常时自动恢复 `IN_PROGRESS`；Query: `resolutionNote`） |
+| `POST` | `/api/v1/production/work-orders/{id}/complete` | `production:wo:execute` | 完工报工（`IN_PROGRESS → QC_PENDING`） |
+| `POST` | `/api/v1/production/work-orders/{id}/qc` | `production:wo:qc` | 质检入库（合格数入库、报废数记账不入库；全部工单完工自动更新计划为 `COMPLETED`） |
+| `POST` | `/api/v1/production/work-orders/{id}/cancel` | `production:wo:execute` | 取消工单 |
+
+- **下发工单请求体（可选）**：`{ "workshopId": 1, "lineId": 2, "equipmentId": 3 }`
+- **过程报工请求体**：`{ "stageName": "绕线装配", "outputQty": 80, "remark": "正常" }`
+- **异常登记请求体**：`{ "equipmentId": 3, "severity": "CRITICAL", "exceptionType": "OVERHEAT", "description": "主轴温度偏高", "pauseWorkOrder": true }`
+- **质检入库请求体**：`{ "inspectedQty": 100, "qualifiedQty": 95, "scrapQty": 5, "defectReason": "外壳划痕" }`（校验 `qualifiedQty + scrapQty == inspectedQty`）
