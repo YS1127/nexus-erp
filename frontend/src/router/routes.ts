@@ -1,0 +1,144 @@
+import type { RouteRecordRaw } from 'vue-router'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    title?: string
+    icon?: string
+    perm?: string | string[]
+    hidden?: boolean
+    requiresAuth?: boolean
+  }
+}
+
+export interface AppRouteMeta {
+  title: string
+  icon?: string
+  perm?: string | string[]
+  hidden?: boolean
+  requiresAuth?: boolean
+}
+
+export const menuRoutes: RouteRecordRaw[] = [
+  {
+    path: 'dashboard',
+    name: 'Dashboard',
+    component: () => import('@/views/dashboard/DashboardView.vue'),
+    meta: {
+      title: '工作台概览',
+      icon: 'Odometer',
+      requiresAuth: true
+    } satisfies AppRouteMeta
+  },
+  {
+    path: 'system',
+    name: 'System',
+    redirect: '/system/users',
+    meta: {
+      title: '系统管理',
+      icon: 'Setting',
+      requiresAuth: true
+    } satisfies AppRouteMeta,
+    children: [
+      {
+        path: 'tenants',
+        name: 'SystemTenants',
+        component: () => import('@/views/system/TenantManagementView.vue'),
+        meta: {
+          title: '租户管理',
+          icon: 'School',
+          perm: 'system:tenant:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'users',
+        name: 'SystemUsers',
+        component: () => import('@/views/system/UserManagementView.vue'),
+        meta: {
+          title: '用户管理',
+          icon: 'User',
+          perm: 'system:user:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'roles',
+        name: 'SystemRoles',
+        component: () => import('@/views/system/RoleManagementView.vue'),
+        meta: {
+          title: '角色与权限',
+          icon: 'Key',
+          perm: 'system:role:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'depts',
+        name: 'SystemDepts',
+        component: () => import('@/views/system/DeptManagementView.vue'),
+        meta: {
+          title: '部门组织',
+          icon: 'OfficeBuilding',
+          perm: 'system:dept:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'logs',
+        name: 'SystemLogs',
+        component: () => import('@/views/system/OperationLogView.vue'),
+        meta: {
+          title: '操作审计日志',
+          icon: 'Document',
+          perm: 'system:log:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      }
+    ]
+  },
+  {
+    path: 'master',
+    name: 'Master',
+    redirect: '/master/workshops',
+    meta: {
+      title: '工厂主数据',
+      icon: 'Cpu',
+      requiresAuth: true
+    } satisfies AppRouteMeta,
+    children: [
+      {
+        path: 'workshops',
+        name: 'MasterWorkshops',
+        component: () => import('@/views/master/WorkshopManagementView.vue'),
+        meta: {
+          title: '车间管理',
+          icon: 'House',
+          perm: 'master:workshop:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'production-lines',
+        name: 'MasterProductionLines',
+        component: () => import('@/views/master/ProductionLineManagementView.vue'),
+        meta: {
+          title: '生产线管理',
+          icon: 'Operation',
+          perm: 'master:line:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'equipments',
+        name: 'MasterEquipments',
+        component: () => import('@/views/master/EquipmentManagementView.vue'),
+        meta: {
+          title: '设备档案',
+          icon: 'Monitor',
+          perm: 'master:equipment:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      }
+    ]
+  }
+]
