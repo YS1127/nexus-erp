@@ -391,3 +391,93 @@
   }
   ```
 - **盘点单明细字段（`InvStocktakeItem`）**：`id`, `stocktakeId`, `itemId`, `bookQty`, `actualQty`, `diffQty`, `unitCostSnapshot`, `createdAt`。
+
+---
+
+## 5. 采购管理（`/api/v1/procurement`）
+
+### 5.1 供应商档案（`/api/v1/procurement/suppliers`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/procurement/suppliers` | `procurement:supplier:view` | 分页查询（Query: `pageNum`, `pageSize`, `keyword`, `status`） |
+| `GET` | `/api/v1/procurement/suppliers/options` | `procurement:supplier:view` | 获取启用供应商下拉列表（`PurSupplier[]`） |
+| `POST` | `/api/v1/procurement/suppliers` | `procurement:supplier:create` | 新增供应商，返回 `id` |
+| `PUT` | `/api/v1/procurement/suppliers/{id}` | `procurement:supplier:update` | 更新供应商 |
+| `DELETE` | `/api/v1/procurement/suppliers/{id}` | `procurement:supplier:delete` | 删除供应商 |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "supplierCode": "SUP-STEEL-01",
+    "supplierName": "宝钢特种钢材",
+    "contactName": "李经理",
+    "phone": "13900001111",
+    "address": "上海市宝山区",
+    "paymentTermsDays": 45,
+    "status": "ACTIVE"
+  }
+  ```
+- **实体字段（`PurSupplier`）**：`id`, `tenantId`, `supplierCode`, `supplierName`, `contactName`, `phone`, `address`, `paymentTermsDays`, `status`, `createdAt`, `updatedAt`。
+
+### 5.2 采购订单（`/api/v1/procurement/orders`）
+
+状态机：`DRAFT → PENDING_APPROVAL → APPROVED / REJECTED → PARTIAL_RECEIVED → COMPLETED`（未入库前 `DRAFT`/`REJECTED`/`APPROVED` 可 `CANCELLED`）。
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/procurement/orders` | `procurement:po:view` | 分页查询（受 DataScope 过滤；Query: `pageNum`, `pageSize`, `supplierId`, `status`, `keyword`） |
+| `GET` | `/api/v1/procurement/orders/{id}` | `procurement:po:view` | 查询采购单详情（返回 `{ order, items }`） |
+| `POST` | `/api/v1/procurement/orders` | `procurement:po:create` | 创建采购单草稿，返回 `id` |
+| `PUT` | `/api/v1/procurement/orders/{id}` | `procurement:po:update` | 编辑草稿/已驳回采购单 |
+| `POST` | `/api/v1/procurement/orders/{id}/submit` | `procurement:po:create` | 提交审批（`DRAFT/REJECTED → PENDING_APPROVAL`） |
+| `POST` | `/api/v1/procurement/orders/{id}/approve` | `procurement:po:approve` | 审批通过（`PENDING_APPROVAL → APPROVED`） |
+| `POST` | `/api/v1/procurement/orders/{id}/reject` | `procurement:po:approve` | 驳回（Query: `remark` 可选） |
+| `POST` | `/api/v1/procurement/orders/{id}/cancel` | `procurement:po:update` | 取消采购单 |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "supplierId": 1000001,
+    "expectedDate": "2027-01-15",
+    "remark": "首批原料采购",
+    "items": [
+      { "itemId": 1000002, "orderQty": 100, "unitPrice": 25.00 }
+    ]
+  }
+  ```
+- **单头字段（`PurOrder`）**：`id`, `poNo`, `supplierId`, `deptId`, `ownerId`, `sourceType`（`MANUAL`/`MRP`）, `sourceRefId`, `totalAmount`, `status`, `expectedDate`, `approvedBy`, `approvedAt`, `remark`, `createdAt`。
+- **明细字段（`PurOrderItem`）**：`id`, `poId`, `itemId`, `orderQty`, `receivedQty`, `unitPrice`, `amount`。
+
+### 5.3 采购入库与供应商对账（`/api/v1/procurement/receipts`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/procurement/receipts` | `procurement:receipt:view` | 分页查询采购入库单（受 DataScope 过滤；Query: `pageNum`, `pageSize`, `supplierId`, `poId`, `keyword`） |
+| `GET` | `/api/v1/procurement/receipts/{id}` | `procurement:receipt:view` | 查询入库单详情（返回 `{ receipt, items }`） |
+| `POST` | `/api/v1/procurement/receipts` | `procurement:receipt:create` | 采购分批收货入库（自动校验剩余可收数、入库存、更新 PO 状态），返回 `id` |
+| `GET` | `/api/v1/procurement/receipts/reconciliation` | `procurement:receipt:view` | 供应商对账汇总（Query: `supplierId` 可选） |
+
+- **分批入库请求体（POST）**：
+  ```json
+  {
+    "poId": 1000003,
+    "remark": "第一批到货",
+    "items": [
+      { "poItemId": 1000004, "receiveQty": 40 }
+    ]
+  }
+  ```
+- **供应商对账汇总项（`SupplierReconciliationVO`）**：
+  ```json
+  {
+    "supplierId": 1000001,
+    "supplierCode": "SUP-STEEL-01",
+    "supplierName": "宝钢特种钢材",
+    "orderCount": 1,
+    "totalOrderAmount": 2500.00,
+    "receiptCount": 2,
+    "totalReceivedAmount": 2500.00,
+    "pendingReceiveAmount": 0.00
+  }
+  ```

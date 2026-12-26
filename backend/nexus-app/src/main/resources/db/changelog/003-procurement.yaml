@@ -1,0 +1,134 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-pur-supplier
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: pur_supplier
+            remarks: Supplier master data
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: supplier_code, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: supplier_name, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: contact_name, type: VARCHAR(64) }
+              - column: { name: phone, type: VARCHAR(32) }
+              - column: { name: address, type: VARCHAR(255) }
+              - column: { name: payment_terms_days, type: INT, defaultValueNumeric: 30, constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(32), defaultValue: ACTIVE, constraints: { nullable: false } }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: pur_supplier
+            columnNames: tenant_id, supplier_code
+            constraintName: uk_pur_supplier_tenant_code
+
+  - changeSet:
+      id: 003-create-pur-order
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: pur_order
+            remarks: Purchase orders
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: po_no, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: supplier_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: dept_id, type: BIGINT }
+              - column: { name: owner_id, type: BIGINT }
+              - column: { name: source_type, type: VARCHAR(32), defaultValue: MANUAL, constraints: { nullable: false } }
+              - column: { name: source_ref_id, type: BIGINT }
+              - column: { name: total_amount, type: 'DECIMAL(18, 2)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(32), defaultValue: DRAFT, constraints: { nullable: false } }
+              - column: { name: expected_date, type: DATE }
+              - column: { name: approved_by, type: BIGINT }
+              - column: { name: approved_at, type: DATETIME }
+              - column: { name: remark, type: VARCHAR(255) }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: pur_order
+            columnNames: tenant_id, po_no
+            constraintName: uk_pur_order_tenant_no
+        - createIndex:
+            tableName: pur_order
+            indexName: idx_pur_order_supplier_status
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: supplier_id }
+              - column: { name: status }
+
+        - createTable:
+            tableName: pur_order_item
+            remarks: Purchase order line items
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: po_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: order_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: received_qty, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: unit_price, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: amount, type: 'DECIMAL(18, 2)', constraints: { nullable: false } }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - createIndex:
+            tableName: pur_order_item
+            indexName: idx_pur_order_item_po
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: po_id }
+
+  - changeSet:
+      id: 003-create-pur-receipt
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: pur_receipt
+            remarks: Purchase receipt orders
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: receipt_no, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: po_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: supplier_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: dept_id, type: BIGINT }
+              - column: { name: owner_id, type: BIGINT }
+              - column: { name: total_amount, type: 'DECIMAL(18, 2)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: received_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: remark, type: VARCHAR(255) }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: pur_receipt
+            columnNames: tenant_id, receipt_no
+            constraintName: uk_pur_receipt_tenant_no
+
+        - createTable:
+            tableName: pur_receipt_item
+            remarks: Purchase receipt line items
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: receipt_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: po_item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: receive_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: unit_price, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: amount, type: 'DECIMAL(18, 2)', constraints: { nullable: false } }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - createIndex:
+            tableName: pur_receipt_item
+            indexName: idx_pur_receipt_item_parent
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: receipt_id }
