@@ -4,6 +4,7 @@ import com.nexus.erp.common.api.PageQuery;
 import com.nexus.erp.common.api.PageResult;
 import com.nexus.erp.common.api.R;
 import com.nexus.erp.system.audit.OperationLog;
+import com.nexus.erp.system.dto.PasswordResetRequest;
 import com.nexus.erp.system.dto.UserSaveRequest;
 import com.nexus.erp.system.dto.UserVO;
 import com.nexus.erp.system.service.SysUserService;
@@ -55,6 +56,14 @@ public class SysUserController {
     @OperationLog(module = "system", action = "user:delete")
     public R<Void> delete(@PathVariable Long id) {
         userService.delete(id);
+        return R.ok();
+    }
+
+    @PutMapping("/{id}/reset-password")
+    @PreAuthorize("@ss.hasPerm('system:user:update')")
+    @OperationLog(module = "system", action = "user:reset-password")
+    public R<Void> resetPassword(@PathVariable Long id, @Valid @RequestBody PasswordResetRequest request) {
+        userService.resetPassword(id, request.getNewPassword());
         return R.ok();
     }
 }

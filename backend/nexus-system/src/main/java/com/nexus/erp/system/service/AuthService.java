@@ -113,4 +113,17 @@ public class AuthService {
         }
         return user;
     }
+
+    public void changePassword(String oldPassword, String newPassword) {
+        LoginUser current = currentUser();
+        SysUser user = userMapper.selectById(current.getUserId());
+        if (user == null) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "User not found");
+        }
+        if (!passwordEncoder.matches(oldPassword, user.getPasswordHash())) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "Old password is incorrect");
+        }
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        userMapper.updateById(user);
+    }
 }

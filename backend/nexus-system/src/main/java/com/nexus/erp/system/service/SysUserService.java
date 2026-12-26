@@ -116,6 +116,16 @@ public class SysUserService {
         userRoleMapper.delete(new LambdaQueryWrapper<SysUserRole>().eq(SysUserRole::getUserId, id));
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public void resetPassword(Long id, String newPassword) {
+        SysUser user = userMapper.selectById(id);
+        if (user == null) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "User not found");
+        }
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        userMapper.updateById(user);
+    }
+
     private void syncRoles(Long userId, List<Long> roleIds) {
         userRoleMapper.delete(new LambdaQueryWrapper<SysUserRole>().eq(SysUserRole::getUserId, userId));
         if (roleIds == null || roleIds.isEmpty()) {

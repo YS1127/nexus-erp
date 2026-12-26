@@ -1,0 +1,297 @@
+# Nexus ERP 后端 API 接口文档
+
+> **用途**：供前端开发与前端 Agent 直接对接使用，每完成一个后端功能块即同步更新本文档。  
+> **Base URL**：`http://localhost:8080`  
+> **Swagger UI**：`http://localhost:8080/swagger-ui.html`  
+> **OpenAPI JSON**：`http://localhost:8080/v3/api-docs`
+
+---
+
+## 0. 全局约定
+
+### 0.1 认证方式
+- 除白名单接口（`GET /api/v1/auth/tenants`、`POST /api/v1/auth/login`）外，所有接口均需在请求头携带 JWT：
+  ```http
+  Authorization: Bearer <accessToken>
+  ```
+- 默认演示账号（种子数据）：
+  - `tenantCode`: `DEMO`
+  - `username`: `admin`
+  - `password`: `Admin@123`
+
+### 0.2 统一响应体 `R<T>`
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": {},
+  "traceId": "a1b2c3d4e5f60708"
+}
+```
+
+### 0.3 统一分页结构 `PageResult<T>`
+分页查询通用 Query 参数：`pageNum`（默认 `1`，最小 `1`）、`pageSize`（默认 `20`，范围 `1..200`）。
+```json
+{
+  "records": [],
+  "total": 100,
+  "pageNum": 1,
+  "pageSize": 20
+}
+```
+
+### 0.4 业务错误码
+| `code` | HTTP 状态 | 含义 |
+| :--- | :--- | :--- |
+| `0` | 200 | 成功 |
+| `40000` / `40001` | 400 | 请求参数错误 / 字段校验失败 |
+| `40002` | 400 | 非法单据状态流转 |
+| `40003` | 400 | BOM 环路检测失败 |
+| `40004` | 404 | 资源不存在 |
+| `40100` / `40101` / `40102` / `40103` | 401 | 未登录 / Token 过期 / Token 无效 / 用户名或密码错误 |
+| `40300` / `40301` / `40302` | 403 | 无权限 / 租户不可用 / 数据权限不足 |
+| `40900` / `40901` / `40902` / `40903` | 409 | 资源冲突（如存在下级引用）/ 库存不足 / 并发乐观锁冲突 / 编码重复 |
+| `50000` / `50001` | 500 | 系统内部错误 / 分布式锁获取失败 |
+
+---
+
+## 1. 认证与账号（`/api/v1/auth`）
+
+### 1.1 获取可选租户列表（登录页下拉）
+- **接口**：`GET /api/v1/auth/tenants`
+- **鉴权**：无需登录
+- **响应 `data`**：`TenantOptionVO[]`
+  ```json
+  [
+    { "id": 1001, "tenantCode": "DEMO", "tenantName": "Nexus 演示企业" }
+  ]
+  ```
+
+### 1.2 用户登录
+- **接口**：`POST /api/v1/auth/login`
+- **鉴权**：无需登录
+- **请求体**：
+  ```json
+  {
+    "tenantCode": "DEMO",
+    "username": "admin",
+    "password": "Admin@123"
+  }
+  ```
+- **响应 `data`**：`LoginResponse`
+  ```json
+  {
+    "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+    "tokenType": "Bearer",
+    "expiresIn": 86400,
+    "user": {
+      "userId": 100101,
+      "tenantId": 1001,
+      "deptId": 100101,
+      "username": "admin",
+      "realName": "系统管理员",
+      "roles": ["ADMIN"],
+      "permissions": [],
+      "dataScope": "ALL"
+    }
+  }
+  ```
+  > 注：`ADMIN` 角色在后端具备全量权限；前端动态菜单/按钮权限可结合 `roles.includes('ADMIN') || permissions.includes(code)` 判断。
+
+### 1.3 获取当前登录用户信息
+- **接口**：`GET /api/v1/auth/me`
+- **鉴权**：需登录
+- **响应 `data`**：同上 `user` 对象（`LoginUser`）。
+
+### 1.4 当前用户修改密码
+- **接口**：`PUT /api/v1/auth/change-password`
+- **鉴权**：需登录
+- **请求体**：
+  ```json
+  {
+    "oldPassword": "Admin@123",
+    "newPassword": "NewPassword@123"
+  }
+  ```
+  - `newPassword` 长度：`6..64`
+- **响应 `data`**：`null`
+
+### 1.5 退出登录
+- **接口**：`POST /api/v1/auth/logout`
+- **鉴权**：需登录（前端清除本地 Token）
+- **响应 `data`**：`null`
+
+---
+
+## 2. 系统管理（`/api/v1/system`）
+
+### 2.1 租户管理（`/api/v1/system/tenants`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/system/tenants` | `system:tenant:view` | 分页查询（Query: `pageNum`, `pageSize`, `keyword`, `status`） |
+| `POST` | `/api/v1/system/tenants` | `system:tenant:create` | 新增租户，返回新建 `id` |
+| `PUT` | `/api/v1/system/tenants/{id}` | `system:tenant:update` | 更新租户名称、状态、有效期 |
+| `DELETE` | `/api/v1/system/tenants/{id}` | `system:tenant:delete` | 逻辑删除租户 |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "tenantCode": "ACME",
+    "tenantName": "ACME 制造",
+    "status": "ACTIVE",
+    "expiredAt": "2027-12-31T23:59:59"
+  }
+  ```
+  - `status`：`ACTIVE` / `SUSPENDED`；`expiredAt` 可选。
+- **实体字段（`SysTenant`）**：`id`, `tenantCode`, `tenantName`, `status`, `expiredAt`, `createdAt`, `updatedAt`。
+
+### 2.2 部门管理（`/api/v1/system/depts`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/system/depts/tree` | `system:dept:view` | 获取当前租户完整部门树（`DeptTreeVO[]`） |
+| `POST` | `/api/v1/system/depts` | `system:dept:create` | 新增部门（自动计算 `ancestors`），返回 `id` |
+| `PUT` | `/api/v1/system/depts/{id}` | `system:dept:update` | 更新部门名称、排序、状态 |
+| `DELETE` | `/api/v1/system/depts/{id}` | `system:dept:delete` | 删除部门（存在子部门时返回 `40900`） |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "parentId": 100101,
+    "deptName": "机加工车间组",
+    "sortOrder": 1,
+    "status": "ACTIVE"
+  }
+  ```
+- **树节点（`DeptTreeVO`）**：`id`, `parentId`, `ancestors`, `deptName`, `sortOrder`, `status`, `children: DeptTreeVO[]`。
+
+### 2.3 用户管理（`/api/v1/system/users`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/system/users` | `system:user:view` | 分页查询（受 DataScope 过滤；Query: `pageNum`, `pageSize`, `keyword`, `deptId`） |
+| `POST` | `/api/v1/system/users` | `system:user:create` | 新增用户并绑定角色，返回 `id` |
+| `PUT` | `/api/v1/system/users/{id}` | `system:user:update` | 更新用户与角色（`password` 可选） |
+| `PUT` | `/api/v1/system/users/{id}/reset-password` | `system:user:update` | 管理员重置用户密码 |
+| `DELETE` | `/api/v1/system/users/{id}` | `system:user:delete` | 删除用户 |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "deptId": 100102,
+    "username": "zhangsan",
+    "password": "Password@123",
+    "realName": "张三",
+    "phone": "13800138000",
+    "email": "zhangsan@nexus-erp.local",
+    "status": "ACTIVE",
+    "roleIds": [100102]
+  }
+  ```
+- **重置密码请求体（`PUT /{id}/reset-password`）**：
+  ```json
+  { "newPassword": "Password@123" }
+  ```
+- **列表项（`UserVO`）**：`id`, `tenantId`, `deptId`, `username`, `realName`, `phone`, `email`, `status`, `roleIds: number[]`, `createdAt`。
+
+### 2.4 角色与权限管理（`/api/v1/system/roles` & `/api/v1/system/permissions`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/system/roles` | `system:role:view` | 查询当前租户全部角色 |
+| `GET` | `/api/v1/system/roles/{id}/permissions` | `system:role:view` | 查询角色已绑定的权限 ID 列表（`number[]`） |
+| `POST` | `/api/v1/system/roles` | `system:role:create` | 新增角色（可同时传 `permissionIds`），返回 `id` |
+| `PUT` | `/api/v1/system/roles/{id}` | `system:role:update` | 更新角色与权限 |
+| `PUT` | `/api/v1/system/roles/{id}/permissions` | `system:role:update` | 单独覆盖分配权限（Body: `number[]`） |
+| `DELETE` | `/api/v1/system/roles/{id}` | `system:role:delete` | 删除角色 |
+| `GET` | `/api/v1/system/permissions` | `system:role:view` | 查询全局权限字典列表（`SysPermission[]`） |
+
+- **角色请求体（POST / PUT）**：
+  ```json
+  {
+    "roleCode": "PROD_MGR",
+    "roleName": "生产经理",
+    "dataScope": "DEPT_AND_SUB",
+    "status": "ACTIVE",
+    "permissionIds": [1001, 1005, 1101]
+  }
+  ```
+  - `dataScope` 枚举：`ALL` / `DEPT_AND_SUB` / `DEPT_ONLY` / `SELF`。
+
+### 2.5 操作审计日志（`/api/v1/system/operation-logs`）
+- **接口**：`GET /api/v1/system/operation-logs`
+- **权限码**：`system:log:view`
+- **Query**：`pageNum`, `pageSize`, `module`（可选，如 `system`/`master`）, `status`（可选：`SUCCESS`/`FAILED`）
+- **记录字段（`SysOperationLog`）**：`id`, `tenantId`, `userId`, `deptId`, `module`, `action`, `method`, `requestParams`（已脱敏）, `status`, `errorMsg`, `costMs`, `ip`, `createdAt`。
+
+---
+
+## 3. 工厂主数据（`/api/v1/system`）
+
+### 3.1 车间管理（`/api/v1/system/workshops`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/system/workshops` | `master:workshop:view` | 分页查询（Query: `pageNum`, `pageSize`, `keyword`, `status`） |
+| `GET` | `/api/v1/system/workshops/options` | `master:workshop:view` | 获取启用状态的车间下拉列表（`MdWorkshop[]`） |
+| `POST` | `/api/v1/system/workshops` | `master:workshop:create` | 新增车间，返回 `id` |
+| `PUT` | `/api/v1/system/workshops/{id}` | `master:workshop:update` | 更新车间 |
+| `DELETE` | `/api/v1/system/workshops/{id}` | `master:workshop:delete` | 删除车间（存在关联产线时返回 `40900`） |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "workshopCode": "WS-01",
+    "workshopName": "一号总装车间",
+    "managerId": 100101,
+    "status": "ACTIVE"
+  }
+  ```
+- **实体字段（`MdWorkshop`）**：`id`, `tenantId`, `workshopCode`, `workshopName`, `managerId`, `status`, `createdAt`, `updatedAt`。
+
+### 3.2 生产线管理（`/api/v1/system/production-lines`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/system/production-lines` | `master:line:view` | 分页查询（Query: `pageNum`, `pageSize`, `workshopId`, `keyword`, `status`） |
+| `GET` | `/api/v1/system/production-lines/options` | `master:line:view` | 获取启用产线列表（支持按 `workshopId` 联动过滤） |
+| `POST` | `/api/v1/system/production-lines` | `master:line:create` | 新增产线，返回 `id` |
+| `PUT` | `/api/v1/system/production-lines/{id}` | `master:line:update` | 更新产线 |
+| `DELETE` | `/api/v1/system/production-lines/{id}` | `master:line:delete` | 删除产线（存在关联设备时返回 `40900`） |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "workshopId": 1000001,
+    "lineCode": "LINE-A",
+    "lineName": "A 装配产线",
+    "status": "ACTIVE"
+  }
+  ```
+- **实体字段（`MdProductionLine`）**：`id`, `tenantId`, `workshopId`, `lineCode`, `lineName`, `status`, `createdAt`, `updatedAt`。
+
+### 3.3 设备档案管理（`/api/v1/system/equipments`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/system/equipments` | `master:equipment:view` | 分页查询（Query: `pageNum`, `pageSize`, `workshopId`, `lineId`, `keyword`, `status`） |
+| `POST` | `/api/v1/system/equipments` | `master:equipment:create` | 新增设备（校验产线归属车间），返回 `id` |
+| `PUT` | `/api/v1/system/equipments/{id}` | `master:equipment:update` | 更新设备档案 |
+| `PATCH` | `/api/v1/system/equipments/{id}/status` | `master:equipment:update` | 快速更新设备状态（Query: `status`） |
+| `DELETE` | `/api/v1/system/equipments/{id}` | `master:equipment:delete` | 删除设备 |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "workshopId": 1000001,
+    "lineId": 1000002,
+    "deviceCode": "EQ-CNC-01",
+    "deviceName": "数控加工中心 01",
+    "deviceType": "CNC",
+    "model": "VMC-850",
+    "status": "IDLE"
+  }
+  ```
+  - `status` 枚举：`RUNNING` / `IDLE` / `MAINTENANCE` / `FAULT`。
+- **实体字段（`MdEquipment`）**：`id`, `tenantId`, `workshopId`, `lineId`, `deviceCode`, `deviceName`, `deviceType`, `model`, `status`, `createdAt`, `updatedAt`。
