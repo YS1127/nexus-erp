@@ -575,3 +575,106 @@
 - **过程报工请求体**：`{ "stageName": "绕线装配", "outputQty": 80, "remark": "正常" }`
 - **异常登记请求体**：`{ "equipmentId": 3, "severity": "CRITICAL", "exceptionType": "OVERHEAT", "description": "主轴温度偏高", "pauseWorkOrder": true }`
 - **质检入库请求体**：`{ "inspectedQty": 100, "qualifiedQty": 95, "scrapQty": 5, "defectReason": "外壳划痕" }`（校验 `qualifiedQty + scrapQty == inspectedQty`）
+
+---
+
+## 7. 销售管理（`/api/v1/sales`）
+
+### 7.1 客户档案（`/api/v1/sales/customers`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/sales/customers` | `sales:customer:view` | 分页查询（Query: `pageNum`, `pageSize`, `region`, `keyword`, `status`） |
+| `GET` | `/api/v1/sales/customers/options` | `sales:customer:view` | 获取启用客户下拉列表（`SalCustomer[]`） |
+| `POST` | `/api/v1/sales/customers` | `sales:customer:create` | 新增客户，返回 `id` |
+| `PUT` | `/api/v1/sales/customers/{id}` | `sales:customer:update` | 更新客户 |
+| `DELETE` | `/api/v1/sales/customers/{id}` | `sales:customer:delete` | 删除客户 |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "customerCode": "CUST-EAST-01",
+    "customerName": "华东智能装备集团",
+    "region": "华东",
+    "contactName": "王总",
+    "phone": "13811112222",
+    "address": "苏州市工业园区",
+    "creditDays": 30,
+    "status": "ACTIVE"
+  }
+  ```
+
+### 7.2 销售订单（`/api/v1/sales/orders`）
+
+状态机：`DRAFT → PENDING_APPROVAL → APPROVED / REJECTED → PARTIAL_SHIPPED → SHIPPED → COMPLETED`（未发货前可 `CANCELLED`，取消自动释放已锁库存）。审批通过时按当前可用成品库存自动锁库。
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/sales/orders` | `sales:order:view` | 分页查询（受 DataScope 过滤；Query: `pageNum`, `pageSize`, `customerId`, `status`, `keyword`） |
+| `GET` | `/api/v1/sales/orders/{id}` | `sales:order:view` | 查询销售订单详情（返回 `{ order, items }`） |
+| `POST` | `/api/v1/sales/orders` | `sales:order:create` | 创建销售单草稿，返回 `id` |
+| `PUT` | `/api/v1/sales/orders/{id}` | `sales:order:update` | 编辑草稿/已驳回销售单 |
+| `POST` | `/api/v1/sales/orders/{id}/submit` | `sales:order:create` | 提交审批 |
+| `POST` | `/api/v1/sales/orders/{id}/approve` | `sales:order:approve` | 审批通过并按可用库存锁库 |
+| `POST` | `/api/v1/sales/orders/{id}/reject` | `sales:order:approve` | 驳回（Query: `remark` 可选） |
+| `POST` | `/api/v1/sales/orders/{id}/cancel` | `sales:order:update` | 取消订单并释放锁定库存 |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "customerId": 1000001,
+    "orderDate": "2026-12-26",
+    "dueDate": "2027-01-25",
+    "remark": "首批设备采购",
+    "items": [
+      { "itemId": 1000002, "orderQty": 100, "unitPrice": 200.00 }
+    ]
+  }
+  ```
+- **明细字段（`SalOrderItem`）**：`id`, `soId`, `itemId`, `orderQty`, `lockedQty`, `shippedQty`, `returnedQty`, `unitPrice`, `unitCostSnapshot`, `amount`。
+
+### 7.3 销售分批发货与签收（`/api/v1/sales/shipments`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/sales/shipments` | `sales:shipment:view` | 分页查询（受 DataScope 过滤；Query: `pageNum`, `pageSize`, `customerId`, `soId`, `status`, `keyword`） |
+| `GET` | `/api/v1/sales/shipments/{id}` | `sales:shipment:view` | 查询发货单详情（返回 `{ shipment, items }`） |
+| `POST` | `/api/v1/sales/shipments` | `sales:shipment:create` | 分批发货（优先扣减锁定库存，不足部分扣减可用库存；更新订单状态并触发生成应收单），返回 `id` |
+| `POST` | `/api/v1/sales/shipments/{id}/sign` | `sales:shipment:create` | 客户签收确认（`SHIPPED → SIGNED`） |
+
+- **分批发货请求体（POST）**：
+  ```json
+  {
+    "soId": 1000003,
+    "carrier": "顺丰快运",
+    "trackingNo": "SF100001",
+    "remark": "第一批发货",
+    "items": [
+      { "soItemId": 1000004, "shipQty": 40 }
+    ]
+  }
+  ```
+
+### 7.4 销售退货（`/api/v1/sales/returns`）
+
+状态机：`DRAFT → PENDING_APPROVAL → APPROVED / REJECTED`（审批通过后自动退货入库并联动财务抵扣应收）。
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/sales/returns` | `sales:return:view` | 分页查询（受 DataScope 过滤；Query: `pageNum`, `pageSize`, `customerId`, `soId`, `status`, `keyword`） |
+| `GET` | `/api/v1/sales/returns/{id}` | `sales:return:view` | 查询退货单详情（返回 `{ salesReturn, items }`） |
+| `POST` | `/api/v1/sales/returns` | `sales:return:create` | 创建退货草稿，返回 `id` |
+| `POST` | `/api/v1/sales/returns/{id}/submit` | `sales:return:create` | 提交审批 |
+| `POST` | `/api/v1/sales/returns/{id}/approve` | `sales:return:approve` | 审批通过并回补成品库存 |
+| `POST` | `/api/v1/sales/returns/{id}/reject` | `sales:return:approve` | 驳回（Query: `reason` 可选） |
+
+- **创建退货请求体（POST）**：
+  ```json
+  {
+    "soId": 1000003,
+    "reason": "包装破损退回",
+    "items": [
+      { "soItemId": 1000004, "returnQty": 10 }
+    ]
+  }
+  ```
