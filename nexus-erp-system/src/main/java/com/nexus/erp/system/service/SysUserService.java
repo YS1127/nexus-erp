@@ -10,6 +10,11 @@ import com.nexus.erp.system.vo.SysUserVO;
 
 public interface SysUserService {
 
+    private static String test() {
+        String s = "这是一个静态方法";
+        return s;
+    }
+
     Long createUser(CreateUserRequest request);
 
     void updateUser(Long id, UpdateUserRequest request);

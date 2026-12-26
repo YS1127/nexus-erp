@@ -11,6 +11,7 @@ import com.nexus.erp.system.dto.QueryUserRequest;
 import com.nexus.erp.system.dto.UpdateUserRequest;
 import com.nexus.erp.system.entity.SysUser;
 import com.nexus.erp.system.mapper.SysUserMapper;
+import com.nexus.erp.system.service.SysRoleService;
 import com.nexus.erp.system.service.SysUserService;
 import com.nexus.erp.system.vo.SysUserVO;
 import org.springframework.beans.BeanUtils;
