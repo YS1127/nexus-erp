@@ -331,5 +331,50 @@ export const menuRoutes: RouteRecordRaw[] = [
         } satisfies AppRouteMeta
       }
     ]
+  },
+  {
+    path: 'finance',
+    name: 'Finance',
+    redirect: '/finance/analytics',
+    meta: {
+      title: '财务与经营分析',
+      icon: 'DataAnalysis',
+      requiresAuth: true
+    } satisfies AppRouteMeta,
+    children: [
+      {
+        path: 'analytics',
+        name: 'FinanceAnalytics',
+        component: () => import('@/views/finance/BusinessAnalyticsView.vue'),
+        meta: {
+          title: '经营分析看板',
+          icon: 'TrendCharts',
+          perm: 'finance:report:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'ar-ap',
+        name: 'FinanceArAp',
+        component: () => import('@/views/finance/ReceivablePayableView.vue'),
+        meta: {
+          title: '应收与应付账款',
+          icon: 'Wallet',
+          perm: ['finance:ar:view', 'finance:ap:view'],
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'payments',
+        name: 'FinancePayments',
+        component: () => import('@/views/finance/PaymentRecordView.vue'),
+        meta: {
+          title: '收付款核销流水',
+          icon: 'Money',
+          perm: 'finance:payment:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      }
+    ]
   }
 ]
