@@ -240,3 +240,16 @@ databaseChangeLog:
         - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1511 } }, { column: { name: perm_code, value: 'sales:return:view' } }, { column: { name: perm_name, value: 查看销售退货单 } }, { column: { name: module, value: sales } }, { column: { name: type, value: API } }] }
         - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1512 } }, { column: { name: perm_code, value: 'sales:return:create' } }, { column: { name: perm_name, value: 创建与提交退货单 } }, { column: { name: module, value: sales } }, { column: { name: type, value: BUTTON } }] }
         - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1513 } }, { column: { name: perm_code, value: 'sales:return:approve' } }, { column: { name: perm_name, value: 审批销售退货单 } }, { column: { name: module, value: sales } }, { column: { name: type, value: BUTTON } }] }
+
+  - changeSet:
+      id: 008-seed-finance
+      author: nexus-erp
+      changes:
+        - insert: { tableName: sys_id_segment, columns: [{ column: { name: biz_tag, value: ar_no } }, { column: { name: max_id, valueNumeric: 0 } }, { column: { name: step, valueNumeric: 10000 } }, { column: { name: description, value: Accounts receivable number } }] }
+        - insert: { tableName: sys_id_segment, columns: [{ column: { name: biz_tag, value: ap_no } }, { column: { name: max_id, valueNumeric: 0 } }, { column: { name: step, valueNumeric: 10000 } }, { column: { name: description, value: Accounts payable number } }] }
+        - insert: { tableName: sys_id_segment, columns: [{ column: { name: biz_tag, value: payment_no } }, { column: { name: max_id, valueNumeric: 0 } }, { column: { name: step, valueNumeric: 10000 } }, { column: { name: description, value: Receipt and payment number } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1601 } }, { column: { name: perm_code, value: 'finance:ar:view' } }, { column: { name: perm_name, value: 查看应收账款 } }, { column: { name: module, value: finance } }, { column: { name: type, value: API } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1602 } }, { column: { name: perm_code, value: 'finance:ap:view' } }, { column: { name: perm_name, value: 查看应付账款 } }, { column: { name: module, value: finance } }, { column: { name: type, value: API } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1603 } }, { column: { name: perm_code, value: 'finance:payment:view' } }, { column: { name: perm_name, value: 查看收付款流水 } }, { column: { name: module, value: finance } }, { column: { name: type, value: API } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1604 } }, { column: { name: perm_code, value: 'finance:payment:create' } }, { column: { name: perm_name, value: 登记收付款核销 } }, { column: { name: module, value: finance } }, { column: { name: type, value: BUTTON } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1605 } }, { column: { name: perm_code, value: 'finance:report:view' } }, { column: { name: perm_name, value: 查看经营分析报表 } }, { column: { name: module, value: finance } }, { column: { name: type, value: API } }] }

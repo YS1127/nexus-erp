@@ -678,3 +678,69 @@
     ]
   }
   ```
+
+---
+
+## 8. 财务管理与经营分析报表（`/api/v1/finance`）
+
+### 8.1 应收账款、应付账款与收付款核销
+
+- 销售发货自动生成应收账款单（`fin_receivable`，`UNPAID`）；销售退货审批通过自动抵扣未收余额。
+- 采购入库自动生成应付账款单（`fin_payable`，`UNPAID`）。
+- 支持分批收/付款核销（`UNPAID → PARTIAL_PAID → PAID`）；同一销售订单关联应收全部结清后，订单自动转为 `COMPLETED`。
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/finance/receivables` | `finance:ar:view` | 分页查询应收单（受 DataScope 过滤；Query: `pageNum`, `pageSize`, `customerId`, `soId`, `status`, `overdueOnly`, `keyword`） |
+| `GET` | `/api/v1/finance/payables` | `finance:ap:view` | 分页查询应付单（受 DataScope 过滤；Query: `pageNum`, `pageSize`, `supplierId`, `poId`, `status`, `overdueOnly`, `keyword`） |
+| `GET` | `/api/v1/finance/payments` | `finance:payment:view` | 分页查询收付款核销流水（Query: `pageNum`, `pageSize`, `direction`, `refType`, `refId`） |
+| `POST` | `/api/v1/finance/payments/receive` | `finance:payment:create` | 登记应收单收款核销，返回流水 `id` |
+| `POST` | `/api/v1/finance/payments/pay` | `finance:payment:create` | 登记应付单付款核销，返回流水 `id` |
+
+- **收/付款核销请求体（POST `/receive` & `/pay`）**：
+  ```json
+  {
+    "refId": 1000050,
+    "amount": 20000.00,
+    "paymentMethod": "BANK_TRANSFER",
+    "paidAt": "2026-12-26T16:00:00",
+    "remark": "首笔回款"
+  }
+  ```
+  - `paymentMethod` 枚举：`BANK_TRANSFER` / `ALIPAY` / `WECHAT` / `CASH`；`paidAt` 可选（默认当前时间）。
+- **应收单字段（`FinReceivable`）**：`id`, `arNo`, `customerId`, `soId`, `shipmentId`, `totalAmount`, `receivedAmount`, `unpaidAmount`, `dueDate`, `lastPaidAt`, `status`（`UNPAID`/`PARTIAL_PAID`/`PAID`/`CANCELLED`）。
+- **应付单字段（`FinPayable`）**：`id`, `apNo`, `supplierId`, `poId`, `receiptId`, `totalAmount`, `paidAmount`, `unpaidAmount`, `dueDate`, `lastPaidAt`, `status`。
+
+### 8.2 经营分析报表（`/api/v1/finance/reports`，适配 ECharts 看板）
+
+所有日期参数格式为 `YYYY-MM-DD`（可选，默认最近 12 个月）。
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/finance/reports/overview` | `finance:report:view` | 经营总览 KPI（Query: `startDate`, `endDate`） |
+| `GET` | `/api/v1/finance/reports/trends` | `finance:report:view` | 按日/周/月/季/年趋势序列（Query: `granularity=DAY\|WEEK\|MONTH\|QUARTER\|YEAR`, `startDate`, `endDate`） |
+| `GET` | `/api/v1/finance/reports/product-ranking` | `finance:report:view` | 产品销售额与毛利排行（Query: `startDate`, `endDate`, `limit` 默认 `10`） |
+| `GET` | `/api/v1/finance/reports/region-distribution` | `finance:report:view` | 地区销售收入与毛利分布（Query: `startDate`, `endDate`） |
+| `GET` | `/api/v1/finance/reports/receivable-aging` | `finance:report:view` | 平均回款天数与逾期账龄分布（0-30 / 31-60 / 60+ 天） |
+
+- **经营总览（`ReportOverviewVO`）**：
+  ```json
+  {
+    "procurementCost": 20000.00,
+    "productionStandardCost": 90000.00,
+    "productionActualMaterialCost": 50000.00,
+    "salesRevenue": 100000.00,
+    "salesReturnAmount": 0.00,
+    "netSalesRevenue": 100000.00,
+    "salesCost": 60000.00,
+    "grossProfit": 40000.00,
+    "grossMarginPct": 40.00,
+    "arTotalUnpaid": 0.00,
+    "apTotalUnpaid": 0.00,
+    "avgCollectionDays": 0.00
+  }
+  ```
+- **趋势点（`ReportTrendPointVO`）**：`{ "period": "2026-12", "procurementCost": 20000.00, "salesRevenue": 100000.00, "grossProfit": 40000.00 }`
+- **产品排行（`ProductRankingVO`）**：`itemId`, `itemCode`, `itemName`, `shippedQty`, `salesRevenue`, `salesCost`, `grossProfit`, `grossMarginPct`
+- **地区分布（`RegionDistributionVO`）**：`region`, `orderCount`, `salesRevenue`, `grossProfit`
+- **回款账龄（`ReceivableAgingVO`）**：`avgCollectionDays`, `totalUnpaid`, `notOverdueAmount`, `overdue0To30Days`, `overdue31To60Days`, `overdueOver60Days`

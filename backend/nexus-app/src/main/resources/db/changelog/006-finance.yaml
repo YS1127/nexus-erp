@@ -1,0 +1,106 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-fin-receivable-payable-payment
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: fin_receivable
+            remarks: Accounts receivable
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: ar_no, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: customer_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: so_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: shipment_id, type: BIGINT }
+              - column: { name: dept_id, type: BIGINT }
+              - column: { name: owner_id, type: BIGINT }
+              - column: { name: total_amount, type: 'DECIMAL(18, 2)', constraints: { nullable: false } }
+              - column: { name: received_amount, type: 'DECIMAL(18, 2)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: unpaid_amount, type: 'DECIMAL(18, 2)', constraints: { nullable: false } }
+              - column: { name: due_date, type: DATE }
+              - column: { name: last_paid_at, type: DATETIME }
+              - column: { name: status, type: VARCHAR(32), defaultValue: UNPAID, constraints: { nullable: false } }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: fin_receivable
+            columnNames: tenant_id, ar_no
+            constraintName: uk_fin_ar_tenant_no
+        - createIndex:
+            tableName: fin_receivable
+            indexName: idx_fin_ar_customer_status_due
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: customer_id }
+              - column: { name: status }
+              - column: { name: due_date }
+
+        - createTable:
+            tableName: fin_payable
+            remarks: Accounts payable
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: ap_no, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: supplier_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: po_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: receipt_id, type: BIGINT }
+              - column: { name: dept_id, type: BIGINT }
+              - column: { name: owner_id, type: BIGINT }
+              - column: { name: total_amount, type: 'DECIMAL(18, 2)', constraints: { nullable: false } }
+              - column: { name: paid_amount, type: 'DECIMAL(18, 2)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: unpaid_amount, type: 'DECIMAL(18, 2)', constraints: { nullable: false } }
+              - column: { name: due_date, type: DATE }
+              - column: { name: last_paid_at, type: DATETIME }
+              - column: { name: status, type: VARCHAR(32), defaultValue: UNPAID, constraints: { nullable: false } }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: fin_payable
+            columnNames: tenant_id, ap_no
+            constraintName: uk_fin_ap_tenant_no
+        - createIndex:
+            tableName: fin_payable
+            indexName: idx_fin_ap_supplier_status
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: supplier_id }
+              - column: { name: status }
+
+        - createTable:
+            tableName: fin_payment_record
+            remarks: Receipt and payment write-off records
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: payment_no, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: direction, type: VARCHAR(32), constraints: { nullable: false } }
+              - column: { name: ref_type, type: VARCHAR(16), constraints: { nullable: false } }
+              - column: { name: ref_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: counterparty_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: amount, type: 'DECIMAL(18, 2)', constraints: { nullable: false } }
+              - column: { name: payment_method, type: VARCHAR(32), defaultValue: BANK_TRANSFER, constraints: { nullable: false } }
+              - column: { name: paid_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: dept_id, type: BIGINT }
+              - column: { name: owner_id, type: BIGINT }
+              - column: { name: remark, type: VARCHAR(255) }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: fin_payment_record
+            columnNames: tenant_id, payment_no
+            constraintName: uk_fin_payment_tenant_no
+        - createIndex:
+            tableName: fin_payment_record
+            indexName: idx_fin_payment_dir_paid
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: direction }
+              - column: { name: paid_at }
