@@ -241,5 +241,50 @@ export const menuRoutes: RouteRecordRaw[] = [
         } satisfies AppRouteMeta
       }
     ]
+  },
+  {
+    path: 'production',
+    name: 'Production',
+    redirect: '/production/work-orders',
+    meta: {
+      title: '生产管理',
+      icon: 'Tools',
+      requiresAuth: true
+    } satisfies AppRouteMeta,
+    children: [
+      {
+        path: 'boms',
+        name: 'ProductionBoms',
+        component: () => import('@/views/production/BomManagementView.vue'),
+        meta: {
+          title: '多层级 BOM',
+          icon: 'Share',
+          perm: 'production:bom:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'plans',
+        name: 'ProductionPlans',
+        component: () => import('@/views/production/ProductionPlanView.vue'),
+        meta: {
+          title: '生产计划与 MRP',
+          icon: 'Calendar',
+          perm: 'production:plan:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'work-orders',
+        name: 'ProductionWorkOrders',
+        component: () => import('@/views/production/WorkOrderView.vue'),
+        meta: {
+          title: '生产工单与质检',
+          icon: 'Finished',
+          perm: 'production:wo:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      }
+    ]
   }
 ]
