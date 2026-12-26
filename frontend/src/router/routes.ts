@@ -140,5 +140,61 @@ export const menuRoutes: RouteRecordRaw[] = [
         } satisfies AppRouteMeta
       }
     ]
+  },
+  {
+    path: 'inventory',
+    name: 'Inventory',
+    redirect: '/inventory/stocks',
+    meta: {
+      title: '物料与库存',
+      icon: 'Box',
+      requiresAuth: true
+    } satisfies AppRouteMeta,
+    children: [
+      {
+        path: 'items',
+        name: 'InventoryItems',
+        component: () => import('@/views/inventory/ItemManagementView.vue'),
+        meta: {
+          title: '物料档案',
+          icon: 'Goods',
+          perm: 'inventory:item:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'stocks',
+        name: 'InventoryStocks',
+        component: () => import('@/views/inventory/StockOverviewView.vue'),
+        meta: {
+          title: '库存总览与预警',
+          icon: 'Histogram',
+          perm: 'inventory:stock:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'txns',
+        name: 'InventoryTxns',
+        component: () => import('@/views/inventory/StockTxnView.vue'),
+        meta: {
+          title: '出入库流水',
+          icon: 'List',
+          perm: 'inventory:stock:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'stocktakes',
+        name: 'InventoryStocktakes',
+        component: () => import('@/views/inventory/StocktakeManagementView.vue'),
+        meta: {
+          title: '库存盘点',
+          icon: 'Checked',
+          perm: 'inventory:stocktake:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      }
+    ]
   }
 ]
