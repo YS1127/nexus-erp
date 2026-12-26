@@ -196,5 +196,50 @@ export const menuRoutes: RouteRecordRaw[] = [
         } satisfies AppRouteMeta
       }
     ]
+  },
+  {
+    path: 'procurement',
+    name: 'Procurement',
+    redirect: '/procurement/orders',
+    meta: {
+      title: '采购管理',
+      icon: 'ShoppingCart',
+      requiresAuth: true
+    } satisfies AppRouteMeta,
+    children: [
+      {
+        path: 'suppliers',
+        name: 'ProcurementSuppliers',
+        component: () => import('@/views/procurement/SupplierManagementView.vue'),
+        meta: {
+          title: '供应商档案',
+          icon: 'Shop',
+          perm: 'procurement:supplier:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'orders',
+        name: 'ProcurementOrders',
+        component: () => import('@/views/procurement/PurchaseOrderView.vue'),
+        meta: {
+          title: '采购订单',
+          icon: 'Tickets',
+          perm: 'procurement:po:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      },
+      {
+        path: 'receipts',
+        name: 'ProcurementReceipts',
+        component: () => import('@/views/procurement/PurchaseReceiptView.vue'),
+        meta: {
+          title: '采购入库与对账',
+          icon: 'DocumentChecked',
+          perm: 'procurement:receipt:view',
+          requiresAuth: true
+        } satisfies AppRouteMeta
+      }
+    ]
   }
 ]

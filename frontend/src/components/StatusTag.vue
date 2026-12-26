@@ -20,8 +20,18 @@ const STATUS_MAP: Record<string, { label: string; type: 'success' | 'info' | 'wa
   PENDING_APPROVAL: { label: '待审批', type: 'warning' },
   APPROVED: { label: '已审批', type: 'success' },
   REJECTED: { label: '已驳回', type: 'danger' },
+  PARTIAL_RECEIVED: { label: '部分入库', type: 'primary' },
+  RELEASED: { label: '已下发', type: 'primary' },
+  IN_PROGRESS: { label: '生产中', type: 'primary' },
+  PAUSED: { label: '已暂停', type: 'danger' },
+  QC_PENDING: { label: '待质检', type: 'warning' },
   CANCELLED: { label: '已取消', type: 'info' },
-  COMPLETED: { label: '已完成', type: 'success' }
+  COMPLETED: { label: '已完成', type: 'success' },
+  OPEN: { label: '未处理', type: 'danger' },
+  RESOLVED: { label: '已解除', type: 'success' },
+  INFO: { label: '提示', type: 'info' },
+  WARN: { label: '告警', type: 'warning' },
+  CRITICAL: { label: '严重', type: 'danger' }
 }
 
 const config = computed(() => STATUS_MAP[props.status] || { label: props.status, type: 'info' as const })
