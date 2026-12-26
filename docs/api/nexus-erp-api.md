@@ -295,3 +295,99 @@
   ```
   - `status` 枚举：`RUNNING` / `IDLE` / `MAINTENANCE` / `FAULT`。
 - **实体字段（`MdEquipment`）**：`id`, `tenantId`, `workshopId`, `lineId`, `deviceCode`, `deviceName`, `deviceType`, `model`, `status`, `createdAt`, `updatedAt`。
+
+---
+
+## 4. 物料与库存管理（`/api/v1/inventory`）
+
+### 4.1 物料 / SKU 主数据（`/api/v1/inventory/items`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/inventory/items` | `inventory:item:view` | 分页查询（Query: `pageNum`, `pageSize`, `itemType`, `keyword`, `status`） |
+| `GET` | `/api/v1/inventory/items/options` | `inventory:item:view` | 获取启用物料下拉列表（Query: `itemType` 可选） |
+| `GET` | `/api/v1/inventory/items/{id}` | `inventory:item:view` | 查询单个物料详情 |
+| `POST` | `/api/v1/inventory/items` | `inventory:item:create` | 新增物料（自动初始化库存为 0），返回 `id` |
+| `PUT` | `/api/v1/inventory/items/{id}` | `inventory:item:update` | 更新物料信息 |
+| `DELETE` | `/api/v1/inventory/items/{id}` | `inventory:item:delete` | 删除物料（当前实物库存 > 0 时返回 `40900`） |
+
+- **请求体（POST / PUT）**：
+  ```json
+  {
+    "itemCode": "FG-MOTOR-01",
+    "itemName": "伺服电机标准型",
+    "itemType": "FINISHED",
+    "category": "电机",
+    "unit": "PCS",
+    "spec": "220V 750W",
+    "standardCost": 120.0000,
+    "salePrice": 260.0000,
+    "safetyStock": 50.0000,
+    "defaultSupplierId": null,
+    "status": "ACTIVE"
+  }
+  ```
+  - `itemType` 枚举：`RAW_MATERIAL`（原材料）/ `SEMI_FINISHED`（半成品）/ `FINISHED`（成品）。
+- **实体字段（`InvItem`）**：`id`, `tenantId`, `itemCode`, `itemName`, `itemType`, `category`, `unit`, `spec`, `standardCost`, `salePrice`, `safetyStock`, `defaultSupplierId`, `status`, `createdAt`, `updatedAt`。
+
+### 4.2 库存总览、预警、流水与手工调整（`/api/v1/inventory/stocks`）
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/inventory/stocks` | `inventory:stock:view` | 分页查询库存总览（Query: `pageNum`, `pageSize`, `itemType`, `keyword`, `onlyBelowSafety`） |
+| `GET` | `/api/v1/inventory/stocks/alerts` | `inventory:stock:view` | 查询全部低于安全库存的预警清单（Query: `itemType`, `keyword`） |
+| `GET` | `/api/v1/inventory/stocks/txns` | `inventory:stock:view` | 分页查询出入库流水账（Query: `pageNum`, `pageSize`, `itemId`, `txnType`, `refNo`） |
+| `POST` | `/api/v1/inventory/stocks/inbound` | `inventory:stock:adjust` | 手工入库（用于期初建账或手工补录） |
+| `POST` | `/api/v1/inventory/stocks/outbound` | `inventory:stock:adjust` | 手工出库（可用库存不足返回 `40901`） |
+
+- **库存总览项（`StockBalanceVO`）**：
+  ```json
+  {
+    "itemId": 1000001,
+    "itemCode": "FG-MOTOR-01",
+    "itemName": "伺服电机标准型",
+    "itemType": "FINISHED",
+    "category": "电机",
+    "unit": "PCS",
+    "standardCost": 120.0000,
+    "safetyStock": 50.0000,
+    "totalQty": 100.0000,
+    "lockedQty": 20.0000,
+    "availableQty": 80.0000,
+    "belowSafety": false
+  }
+  ```
+- **手工出入库请求体（POST `/inbound` & `/outbound`）**：
+  ```json
+  {
+    "itemId": 1000001,
+    "qty": 100,
+    "unitCost": 120.00,
+    "remark": "期初入库"
+  }
+  ```
+- **出入库流水字段（`InvStockTxn`）**：`id`, `txnNo`, `itemId`, `txnType`（`PURCHASE_IN`/`PROD_PICK`/`PROD_IN`/`SALES_OUT`/`SALES_RETURN_IN`/`STOCKTAKE_GAIN`/`STOCKTAKE_LOSS`/`MANUAL_IN`/`MANUAL_OUT`）, `qtyDelta`, `beforeQty`, `afterQty`, `unitCostSnapshot`, `refType`, `refId`, `refNo`, `remark`, `createdBy`, `createdAt`。
+
+### 4.3 库存盘点单（`/api/v1/inventory/stocktakes`）
+
+状态机：`DRAFT → PENDING_APPROVAL → APPROVED / REJECTED`（驳回后可重新提交；审批通过自动按盈亏差额生成 `STOCKTAKE_GAIN` / `STOCKTAKE_LOSS` 流水并调整库存）。
+
+| 方法 | 路径 | 权限码 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/inventory/stocktakes` | `inventory:stocktake:view` | 分页查询盘点单（受 DataScope 过滤；Query: `pageNum`, `pageSize`, `status`, `keyword`） |
+| `GET` | `/api/v1/inventory/stocktakes/{id}` | `inventory:stocktake:view` | 查询盘点单详情（返回 `{ stocktake, items }`） |
+| `POST` | `/api/v1/inventory/stocktakes` | `inventory:stocktake:create` | 创建盘点草稿（自动快照当前账面数量与盈亏差额），返回 `id` |
+| `POST` | `/api/v1/inventory/stocktakes/{id}/submit` | `inventory:stocktake:create` | 提交审批（`DRAFT/REJECTED → PENDING_APPROVAL`） |
+| `POST` | `/api/v1/inventory/stocktakes/{id}/approve` | `inventory:stocktake:approve` | 审批通过并自动调账 |
+| `POST` | `/api/v1/inventory/stocktakes/{id}/reject` | `inventory:stocktake:approve` | 驳回（Query: `remark` 可选） |
+
+- **创建盘点单请求体（POST）**：
+  ```json
+  {
+    "remark": "月末盘点",
+    "items": [
+      { "itemId": 1000001, "actualQty": 65 }
+    ]
+  }
+  ```
+- **盘点单明细字段（`InvStocktakeItem`）**：`id`, `stocktakeId`, `itemId`, `bookQty`, `actualQty`, `diffQty`, `unitCostSnapshot`, `createdAt`。

@@ -1,0 +1,134 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-inv-item
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: inv_item
+            remarks: Material / SKU master data
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: item_code, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: item_name, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: item_type, type: VARCHAR(32), constraints: { nullable: false } }
+              - column: { name: category, type: VARCHAR(64) }
+              - column: { name: unit, type: VARCHAR(32), defaultValue: PCS, constraints: { nullable: false } }
+              - column: { name: spec, type: VARCHAR(255) }
+              - column: { name: standard_cost, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: sale_price, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: safety_stock, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: default_supplier_id, type: BIGINT }
+              - column: { name: status, type: VARCHAR(32), defaultValue: ACTIVE, constraints: { nullable: false } }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: inv_item
+            columnNames: tenant_id, item_code
+            constraintName: uk_inv_item_tenant_code
+
+  - changeSet:
+      id: 002-create-inv-stock
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: inv_stock
+            remarks: Stock balance table (total = available + locked)
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: total_qty, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: locked_qty, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: available_qty, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: version, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: inv_stock
+            columnNames: tenant_id, item_id
+            constraintName: uk_inv_stock_tenant_item
+
+  - changeSet:
+      id: 002-create-inv-stock-txn
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: inv_stock_txn
+            remarks: Immutable stock transaction ledger
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: txn_no, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: txn_type, type: VARCHAR(32), constraints: { nullable: false } }
+              - column: { name: qty_delta, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: before_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: after_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: unit_cost_snapshot, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: ref_type, type: VARCHAR(32) }
+              - column: { name: ref_id, type: BIGINT }
+              - column: { name: ref_no, type: VARCHAR(64) }
+              - column: { name: remark, type: VARCHAR(255) }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - createIndex:
+            tableName: inv_stock_txn
+            indexName: idx_inv_stock_txn_tenant_item_time
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: item_id }
+              - column: { name: created_at }
+
+  - changeSet:
+      id: 002-create-inv-stocktake
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: inv_stocktake
+            remarks: Inventory stocktake order
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: stocktake_no, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: dept_id, type: BIGINT }
+              - column: { name: owner_id, type: BIGINT }
+              - column: { name: status, type: VARCHAR(32), defaultValue: DRAFT, constraints: { nullable: false } }
+              - column: { name: approved_by, type: BIGINT }
+              - column: { name: approved_at, type: DATETIME }
+              - column: { name: remark, type: VARCHAR(255) }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: inv_stocktake
+            columnNames: tenant_id, stocktake_no
+            constraintName: uk_inv_stocktake_no
+
+        - createTable:
+            tableName: inv_stocktake_item
+            remarks: Inventory stocktake line items
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: stocktake_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: book_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: actual_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: diff_qty, type: 'DECIMAL(18, 4)', constraints: { nullable: false } }
+              - column: { name: unit_cost_snapshot, type: 'DECIMAL(18, 4)', defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - createIndex:
+            tableName: inv_stocktake_item
+            indexName: idx_inv_stocktake_item_parent
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: stocktake_id }
