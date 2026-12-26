@@ -1,0 +1,22 @@
+package com.nexus.erp.system.entity;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+@TableName("sys_permission")
+public class SysPermission {
+
+    @TableId(type = IdType.ASSIGN_ID)
+    private Long id;
+
+    private String permCode;
+    private String permName;
+    private String module;
+    private String type;
+    private LocalDateTime createdAt;
+}

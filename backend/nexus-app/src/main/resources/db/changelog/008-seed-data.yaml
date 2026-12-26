@@ -1,0 +1,151 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-seed-id-segments
+      author: nexus-erp
+      changes:
+        - insert:
+            tableName: sys_id_segment
+            columns:
+              - column: { name: biz_tag, value: global_id }
+              - column: { name: max_id, valueNumeric: 1000000 }
+              - column: { name: step, valueNumeric: 10000 }
+              - column: { name: description, value: Global entity primary key }
+        - insert:
+            tableName: sys_id_segment
+            columns:
+              - column: { name: biz_tag, value: po_no }
+              - column: { name: max_id, valueNumeric: 0 }
+              - column: { name: step, valueNumeric: 10000 }
+              - column: { name: description, value: Purchase order number }
+        - insert:
+            tableName: sys_id_segment
+            columns:
+              - column: { name: biz_tag, value: so_no }
+              - column: { name: max_id, valueNumeric: 0 }
+              - column: { name: step, valueNumeric: 10000 }
+              - column: { name: description, value: Sales order number }
+        - insert:
+            tableName: sys_id_segment
+            columns:
+              - column: { name: biz_tag, value: wo_no }
+              - column: { name: max_id, valueNumeric: 0 }
+              - column: { name: step, valueNumeric: 10000 }
+              - column: { name: description, value: Work order number }
+
+  - changeSet:
+      id: 008-seed-demo-tenant-and-rbac
+      author: nexus-erp
+      changes:
+        - insert:
+            tableName: sys_tenant
+            columns:
+              - column: { name: id, valueNumeric: 1001 }
+              - column: { name: tenant_code, value: DEMO }
+              - column: { name: tenant_name, value: Nexus 演示企业 }
+              - column: { name: status, value: ACTIVE }
+              - column: { name: deleted, valueNumeric: 0 }
+
+        - insert:
+            tableName: sys_dept
+            columns:
+              - column: { name: id, valueNumeric: 100101 }
+              - column: { name: tenant_id, valueNumeric: 1001 }
+              - column: { name: parent_id, valueNumeric: 0 }
+              - column: { name: ancestors, value: '0' }
+              - column: { name: dept_name, value: 总经办 }
+              - column: { name: sort_order, valueNumeric: 1 }
+              - column: { name: status, value: ACTIVE }
+              - column: { name: deleted, valueNumeric: 0 }
+        - insert:
+            tableName: sys_dept
+            columns:
+              - column: { name: id, valueNumeric: 100102 }
+              - column: { name: tenant_id, valueNumeric: 1001 }
+              - column: { name: parent_id, valueNumeric: 100101 }
+              - column: { name: ancestors, value: '0,100101' }
+              - column: { name: dept_name, value: 生产与供应链中心 }
+              - column: { name: sort_order, valueNumeric: 2 }
+              - column: { name: status, value: ACTIVE }
+              - column: { name: deleted, valueNumeric: 0 }
+        - insert:
+            tableName: sys_dept
+            columns:
+              - column: { name: id, valueNumeric: 100103 }
+              - column: { name: tenant_id, valueNumeric: 1001 }
+              - column: { name: parent_id, valueNumeric: 100101 }
+              - column: { name: ancestors, value: '0,100101' }
+              - column: { name: dept_name, value: 销售与财务中心 }
+              - column: { name: sort_order, valueNumeric: 3 }
+              - column: { name: status, value: ACTIVE }
+              - column: { name: deleted, valueNumeric: 0 }
+
+        - insert:
+            tableName: sys_role
+            columns:
+              - column: { name: id, valueNumeric: 100101 }
+              - column: { name: tenant_id, valueNumeric: 1001 }
+              - column: { name: role_code, value: ADMIN }
+              - column: { name: role_name, value: 租户管理员 }
+              - column: { name: data_scope, value: ALL }
+              - column: { name: status, value: ACTIVE }
+              - column: { name: deleted, valueNumeric: 0 }
+        - insert:
+            tableName: sys_role
+            columns:
+              - column: { name: id, valueNumeric: 100102 }
+              - column: { name: tenant_id, valueNumeric: 1001 }
+              - column: { name: role_code, value: DEPT_MANAGER }
+              - column: { name: role_name, value: 部门经理 }
+              - column: { name: data_scope, value: DEPT_AND_SUB }
+              - column: { name: status, value: ACTIVE }
+              - column: { name: deleted, valueNumeric: 0 }
+        - insert:
+            tableName: sys_role
+            columns:
+              - column: { name: id, valueNumeric: 100103 }
+              - column: { name: tenant_id, valueNumeric: 1001 }
+              - column: { name: role_code, value: STAFF }
+              - column: { name: role_name, value: 普通员工 }
+              - column: { name: data_scope, value: SELF }
+              - column: { name: status, value: ACTIVE }
+              - column: { name: deleted, valueNumeric: 0 }
+
+        # Default admin password: Admin@123 (BCrypt cost 10; change in production)
+        - insert:
+            tableName: sys_user
+            columns:
+              - column: { name: id, valueNumeric: 100101 }
+              - column: { name: tenant_id, valueNumeric: 1001 }
+              - column: { name: dept_id, valueNumeric: 100101 }
+              - column: { name: username, value: admin }
+              - column: { name: password_hash, value: '$2a$10$MYsqLW0F0n6ILGrt/OJqKe34GCOteyvHhqOM1G8tt00a1yRlAjePG' }
+              - column: { name: real_name, value: 系统管理员 }
+              - column: { name: email, value: admin@nexus-erp.local }
+              - column: { name: status, value: ACTIVE }
+              - column: { name: deleted, valueNumeric: 0 }
+
+        - insert:
+            tableName: sys_user_role
+            columns:
+              - column: { name: id, valueNumeric: 100101 }
+              - column: { name: tenant_id, valueNumeric: 1001 }
+              - column: { name: user_id, valueNumeric: 100101 }
+              - column: { name: role_id, valueNumeric: 100101 }
+
+  - changeSet:
+      id: 008-seed-permissions
+      author: nexus-erp
+      changes:
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1001 } }, { column: { name: perm_code, value: 'system:dept:view' } }, { column: { name: perm_name, value: 查看部门 } }, { column: { name: module, value: system } }, { column: { name: type, value: API } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1002 } }, { column: { name: perm_code, value: 'system:dept:create' } }, { column: { name: perm_name, value: 新增部门 } }, { column: { name: module, value: system } }, { column: { name: type, value: BUTTON } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1003 } }, { column: { name: perm_code, value: 'system:dept:update' } }, { column: { name: perm_name, value: 编辑部门 } }, { column: { name: module, value: system } }, { column: { name: type, value: BUTTON } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1004 } }, { column: { name: perm_code, value: 'system:dept:delete' } }, { column: { name: perm_name, value: 删除部门 } }, { column: { name: module, value: system } }, { column: { name: type, value: BUTTON } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1005 } }, { column: { name: perm_code, value: 'system:user:view' } }, { column: { name: perm_name, value: 查看用户 } }, { column: { name: module, value: system } }, { column: { name: type, value: API } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1006 } }, { column: { name: perm_code, value: 'system:user:create' } }, { column: { name: perm_name, value: 新增用户 } }, { column: { name: module, value: system } }, { column: { name: type, value: BUTTON } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1007 } }, { column: { name: perm_code, value: 'system:user:update' } }, { column: { name: perm_name, value: 编辑用户 } }, { column: { name: module, value: system } }, { column: { name: type, value: BUTTON } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1008 } }, { column: { name: perm_code, value: 'system:user:delete' } }, { column: { name: perm_name, value: 删除用户 } }, { column: { name: module, value: system } }, { column: { name: type, value: BUTTON } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1009 } }, { column: { name: perm_code, value: 'system:role:view' } }, { column: { name: perm_name, value: 查看角色 } }, { column: { name: module, value: system } }, { column: { name: type, value: API } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1010 } }, { column: { name: perm_code, value: 'system:role:create' } }, { column: { name: perm_name, value: 新增角色 } }, { column: { name: module, value: system } }, { column: { name: type, value: BUTTON } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1011 } }, { column: { name: perm_code, value: 'system:role:update' } }, { column: { name: perm_name, value: 编辑角色 } }, { column: { name: module, value: system } }, { column: { name: type, value: BUTTON } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1012 } }, { column: { name: perm_code, value: 'system:role:delete' } }, { column: { name: perm_name, value: 删除角色 } }, { column: { name: module, value: system } }, { column: { name: type, value: BUTTON } }] }
+        - insert: { tableName: sys_permission, columns: [{ column: { name: id, valueNumeric: 1013 } }, { column: { name: perm_code, value: 'system:log:view' } }, { column: { name: perm_name, value: 查看操作日志 } }, { column: { name: module, value: system } }, { column: { name: type, value: API } }] }

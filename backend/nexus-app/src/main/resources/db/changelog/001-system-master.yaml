@@ -1,0 +1,269 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-sys-id-segment
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: sys_id_segment
+            remarks: Global Leaf-Segment ID allocator table
+            columns:
+              - column:
+                  name: biz_tag
+                  type: VARCHAR(64)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: max_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: step
+                  type: INT
+                  defaultValueNumeric: 10000
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: VARCHAR(255)
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 001-create-sys-tenant
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: sys_tenant
+            remarks: Multi-tenant registry
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_code, type: VARCHAR(64), constraints: { nullable: false, unique: true, uniqueConstraintName: uk_sys_tenant_code } }
+              - column: { name: tenant_name, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(32), defaultValue: ACTIVE, constraints: { nullable: false } }
+              - column: { name: expired_at, type: DATETIME }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+
+  - changeSet:
+      id: 001-create-sys-dept
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: sys_dept
+            remarks: Department hierarchy
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: parent_id, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: ancestors, type: VARCHAR(512), defaultValue: '0', constraints: { nullable: false } }
+              - column: { name: dept_name, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: sort_order, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(32), defaultValue: ACTIVE, constraints: { nullable: false } }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - createIndex:
+            tableName: sys_dept
+            indexName: idx_sys_dept_tenant_parent
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: parent_id }
+
+  - changeSet:
+      id: 001-create-sys-user
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: sys_user
+            remarks: System users
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: dept_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: username, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: password_hash, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: real_name, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: phone, type: VARCHAR(32) }
+              - column: { name: email, type: VARCHAR(128) }
+              - column: { name: status, type: VARCHAR(32), defaultValue: ACTIVE, constraints: { nullable: false } }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: sys_user
+            columnNames: tenant_id, username
+            constraintName: uk_sys_user_tenant_username
+
+  - changeSet:
+      id: 001-create-sys-role
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: sys_role
+            remarks: System roles with data scope
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: role_code, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: role_name, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: data_scope, type: VARCHAR(32), defaultValue: SELF, constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(32), defaultValue: ACTIVE, constraints: { nullable: false } }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: sys_role
+            columnNames: tenant_id, role_code
+            constraintName: uk_sys_role_tenant_code
+
+  - changeSet:
+      id: 001-create-sys-permission
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: sys_permission
+            remarks: Global RBAC permission dictionary
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: perm_code, type: VARCHAR(128), constraints: { nullable: false, unique: true, uniqueConstraintName: uk_sys_perm_code } }
+              - column: { name: perm_name, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: module, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: type, type: VARCHAR(32), defaultValue: API, constraints: { nullable: false } }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+
+  - changeSet:
+      id: 001-create-sys-user-role-and-role-permission
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: sys_user_role
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: user_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: role_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: sys_user_role
+            columnNames: tenant_id, user_id, role_id
+            constraintName: uk_sys_user_role
+
+        - createTable:
+            tableName: sys_role_permission
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: role_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: permission_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: sys_role_permission
+            columnNames: tenant_id, role_id, permission_id
+            constraintName: uk_sys_role_permission
+
+  - changeSet:
+      id: 001-create-sys-operation-log
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: sys_operation_log
+            remarks: Audit operation logs
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: user_id, type: BIGINT }
+              - column: { name: dept_id, type: BIGINT }
+              - column: { name: module, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: action, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: method, type: VARCHAR(255) }
+              - column: { name: request_params, type: TEXT }
+              - column: { name: status, type: VARCHAR(32), constraints: { nullable: false } }
+              - column: { name: error_msg, type: VARCHAR(512) }
+              - column: { name: cost_ms, type: BIGINT }
+              - column: { name: ip, type: VARCHAR(64) }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - createIndex:
+            tableName: sys_operation_log
+            indexName: idx_sys_oplog_tenant_created
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: created_at }
+
+  - changeSet:
+      id: 001-create-factory-master-data
+      author: nexus-erp
+      changes:
+        - createTable:
+            tableName: md_workshop
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: workshop_code, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: workshop_name, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: manager_id, type: BIGINT }
+              - column: { name: status, type: VARCHAR(32), defaultValue: ACTIVE, constraints: { nullable: false } }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: md_workshop
+            columnNames: tenant_id, workshop_code
+            constraintName: uk_md_workshop_code
+
+        - createTable:
+            tableName: md_production_line
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: workshop_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: line_code, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: line_name, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(32), defaultValue: ACTIVE, constraints: { nullable: false } }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: md_production_line
+            columnNames: tenant_id, line_code
+            constraintName: uk_md_line_code
+
+        - createTable:
+            tableName: md_equipment
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: tenant_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: workshop_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: line_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: device_code, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: device_name, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: device_type, type: VARCHAR(64) }
+              - column: { name: model, type: VARCHAR(64) }
+              - column: { name: status, type: VARCHAR(32), defaultValue: IDLE, constraints: { nullable: false } }
+              - column: { name: created_by, type: BIGINT }
+              - column: { name: created_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: updated_by, type: BIGINT }
+              - column: { name: updated_at, type: DATETIME, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: deleted, type: TINYINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: md_equipment
+            columnNames: tenant_id, device_code
+            constraintName: uk_md_equipment_code

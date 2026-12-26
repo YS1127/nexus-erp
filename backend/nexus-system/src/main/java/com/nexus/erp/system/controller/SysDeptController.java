@@ -1,0 +1,57 @@
+package com.nexus.erp.system.controller;
+
+import com.nexus.erp.common.api.R;
+import com.nexus.erp.system.audit.OperationLog;
+import com.nexus.erp.system.dto.DeptSaveRequest;
+import com.nexus.erp.system.dto.DeptTreeVO;
+import com.nexus.erp.system.service.SysDeptService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/system/depts")
+@RequiredArgsConstructor
+public class SysDeptController {
+
+    private final SysDeptService deptService;
+
+    @GetMapping("/tree")
+    @PreAuthorize("@ss.hasPerm('system:dept:view')")
+    public R<List<DeptTreeVO>> tree() {
+        return R.ok(deptService.listTree());
+    }
+
+    @PostMapping
+    @PreAuthorize("@ss.hasPerm('system:dept:create')")
+    @OperationLog(module = "system", action = "dept:create")
+    public R<Long> create(@Valid @RequestBody DeptSaveRequest request) {
+        return R.ok(deptService.create(request));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("@ss.hasPerm('system:dept:update')")
+    @OperationLog(module = "system", action = "dept:update")
+    public R<Void> update(@PathVariable Long id, @Valid @RequestBody DeptSaveRequest request) {
+        deptService.update(id, request);
+        return R.ok();
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("@ss.hasPerm('system:dept:delete')")
+    @OperationLog(module = "system", action = "dept:delete")
+    public R<Void> delete(@PathVariable Long id) {
+        deptService.delete(id);
+        return R.ok();
+    }
+}
