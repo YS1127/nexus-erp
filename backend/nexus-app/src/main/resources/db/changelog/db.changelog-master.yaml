@@ -13,3 +13,5 @@ databaseChangeLog:
       file: db/changelog/006-finance.yaml
   - include:
       file: db/changelog/008-seed-data.yaml
+  - include:
+      file: db/changelog/009-demo-rock-sugar-data.yaml

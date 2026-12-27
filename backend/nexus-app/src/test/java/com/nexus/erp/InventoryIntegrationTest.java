@@ -145,6 +145,7 @@ class InventoryIntegrationTest {
 
         // 4. Safety stock alert should now trigger (available 0 < safetyStock 50)
         mockMvc.perform(get("/api/v1/inventory/stocks/alerts")
+                        .param("keyword", "FG-MOTOR-01")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].itemCode").value("FG-MOTOR-01"))
