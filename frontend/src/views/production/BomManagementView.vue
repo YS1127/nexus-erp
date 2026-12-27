@@ -463,27 +463,36 @@ onMounted(async () => {
     </el-dialog>
 
     <!-- 多层级 BOM 树抽屉 -->
-    <el-drawer v-model="treeVisible" :title="treeTitle" size="600px">
-      <div v-loading="treeLoading">
+    <el-drawer v-model="treeVisible" :title="treeTitle" size="min(720px, 92vw)">
+      <div v-loading="treeLoading" class="bom-tree-wrap">
         <el-tree
+          class="bom-tree"
           :data="bomTreeRoot"
           node-key="itemId"
           default-expand-all
+          :indent="22"
+          :expand-on-click-node="false"
           :props="{ label: 'itemName', children: 'children' }"
         >
           <template #default="{ data }">
             <div class="bom-node">
-              <el-tag size="small" effect="plain" :type="data.itemType === 'FINISHED' ? 'success' : data.itemType === 'SEMI_FINISHED' ? 'warning' : 'info'">
-                L{{ data.level }} · {{ itemTypeLabel(data.itemType) }}
-              </el-tag>
-              <span class="node-name">{{ data.itemName }}</span>
-              <span class="mono-text muted">({{ data.itemCode }})</span>
-              <span v-if="data.level > 0" class="node-meta mono-text">
-                用量: {{ data.qtyPerUnit }} {{ data.unit }}
-                <template v-if="Number(data.scrapRate) > 0">
-                  · 损耗: {{ (Number(data.scrapRate) * 100).toFixed(1) }}%
-                </template>
-              </span>
+              <div class="bom-node-main">
+                <el-tag
+                  size="small"
+                  effect="light"
+                  :type="data.itemType === 'FINISHED' ? 'success' : data.itemType === 'SEMI_FINISHED' ? 'warning' : 'info'"
+                >
+                  L{{ data.level }} · {{ itemTypeLabel(data.itemType) }}
+                </el-tag>
+                <span class="node-name">{{ data.itemName }}</span>
+                <span class="mono-text muted">({{ data.itemCode }})</span>
+              </div>
+              <div v-if="data.level > 0" class="bom-node-meta mono-text">
+                <span>用量：{{ data.qtyPerUnit }} {{ data.unit }}</span>
+                <span v-if="Number(data.scrapRate) > 0" class="scrap-badge">
+                  损耗 {{ (Number(data.scrapRate) * 100).toFixed(1) }}%
+                </span>
+              </div>
             </div>
           </template>
         </el-tree>
@@ -506,20 +515,64 @@ onMounted(async () => {
   color: var(--nexus-text-secondary);
 }
 
+.bom-tree-wrap {
+  padding-right: 4px;
+}
+
+:deep(.bom-tree .el-tree-node__content) {
+  height: auto;
+  min-height: 40px;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
+:deep(.bom-tree .el-tree-node__expand-icon) {
+  margin-top: 4px;
+}
+
 .bom-node {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 0;
+  justify-content: space-between;
   flex-wrap: wrap;
+  row-gap: 4px;
+  column-gap: 10px;
+  line-height: 1.5;
+}
+
+.bom-node-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
 }
 
 .node-name {
   font-weight: 500;
+  color: var(--nexus-text);
+  word-break: break-word;
 }
 
-.node-meta {
-  color: #2563eb;
+.bom-node-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
+  color: #1d4ed8;
+  background: #eff6ff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.scrap-badge {
+  color: #b45309;
+  background: #fef3c7;
+  padding: 0 5px;
+  border-radius: 3px;
 }
 </style>
